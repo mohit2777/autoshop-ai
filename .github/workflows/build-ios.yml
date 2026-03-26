@@ -1,0 +1,37 @@
+name: Build iOS ipa
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    name: Build iOS
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v3
+      
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          
+      - name: Install Dependencies
+        run: cd app && flutter pub get
+        
+      - name: Build iOS App
+        run: cd app && flutter build ios --release --no-codesign
+        
+      - name: Package into IPA
+        run: |
+          cd app/build/ios/iphoneos
+          mkdir Payload
+          cp -r Runner.app Payload
+          zip -qr app.ipa Payload
+          
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: autoshop-ios-ipa
+          path: app/build/ios/iphoneos/app.ipa
